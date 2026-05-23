@@ -16,7 +16,7 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-router-dom": "^7.14.2",
-    "antd": "^6.3.6",
+    "antd": "^6.4.3",
     "@ant-design/icons": "^6.2.3",
     "axios": "^1.15.2",
     "zustand": "^5.0.12"
