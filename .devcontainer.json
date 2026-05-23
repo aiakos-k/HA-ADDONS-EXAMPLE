@@ -1,7 +1,7 @@
 {
   "name": "Home Assistant Add-on with FastAPI + React",
   "image": "ghcr.io/home-assistant/devcontainer:2-addons",
-  "appPort": ["7123:8123", "7357:4357", "3000:3000", "8000:8000"],
+  "appPort": ["8123:8123", "7357:4357", "3000:3000", "8000:8000"],
   "features": {
     "ghcr.io/devcontainers/features/python:1": {
       "version": "3.11"

@@ -1,5 +1,26 @@
 <!-- https://developers.home-assistant.io/docs/add-ons/presentation#keeping-a-changelog -->
 
+## 1.2.1
+
+- Improve the DevContainer bootstrap and Supervisor patch flow for current Home Assistant/Supervisor builds
+- Update the local Home Assistant access path to `http://localhost:8123`
+- Update backend dependencies:
+	- `fastapi` to `0.136.0`
+	- `uvicorn` to `0.45.0`
+	- `python-dotenv` to `1.2.2`
+	- `aiohttp` to `3.13.5`
+	- `pydantic` to `2.13.3`
+	- `pydantic-settings` to `2.14.0`
+	- `python-json-logger` to `4.1.0`
+	- `ruff` dev requirement to `>=0.15.11`
+- Update frontend dependencies:
+	- `axios` to `1.15.2`
+	- `react-router-dom` to `7.14.2`
+	- `@ant-design/icons` to `6.2.3`
+	- `antd` to `6.4.3`
+	- `vite` to `8.0.10`
+- Update CI dependency `tj-actions/changed-files` to `v47`
+
 ## 1.2.0
 
 - Add an apparmor profile

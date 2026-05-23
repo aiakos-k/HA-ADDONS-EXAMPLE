@@ -3,7 +3,7 @@
 # Local dev: Supervisor builds from Dockerfile automatically (HA UI "Install" works).
 # CI: builder.yaml injects image: ghcr.io/<owner>/<slug>-{arch} before building.
 name: Example add-on
-version: "1.2.0"
+version: "1.2.1"
 slug: example
 description: Modernes Home Assistant Add-on mit FastAPI Backend, React Frontend und WebSocket Integration
 url: "https://github.com/home-assistant/addons-example/tree/main/example"
