@@ -141,6 +141,27 @@ else:
     print('pattern not found')
 " 2>/dev/null && echo "  ✅ Diagnostics patch applied" || echo "  ⚠️  Diagnostics patch skipped"
 
+  # Patch 3: Force TCP instead of unix socket for Supervisor→Core communication
+  # The unix socket /run/os/core.sock doesn't exist in DevContainer
+  docker exec hassio_supervisor python3 -c "
+import py_compile
+path = '/usr/src/supervisor/supervisor/homeassistant/api.py'
+with open(path) as f: content = f.read()
+marker = 'return False  # DevContainer: use_unix_socket forced off'
+if marker not in content:
+    point = 'Callers should ensure the container is running before using this.\n        \"\"\"'
+    if point in content:
+        with open(path, 'w') as f:
+            f.write(content.replace(point,
+                point + '\n        return False  # DevContainer: use_unix_socket forced off'))
+        py_compile.compile(path, doraise=True)
+        print('patched')
+    else:
+        print('insert point not found')
+else:
+    print('already patched')
+" 2>/dev/null && echo "  ✅ Unix socket patch applied" || echo "  ⚠️  Unix socket patch skipped"
+
   # Copy apparmor_parser into supervisor container
   docker cp /usr/local/bin/apparmor_parser hassio_supervisor:/usr/sbin/apparmor_parser 2>/dev/null || true
 
@@ -150,7 +171,14 @@ else:
   # NEVER use "pkill" (cascading failure kills Docker daemon)!
   echo "  🔄 Restarting Supervisor container to apply patches..."
   docker restart hassio_supervisor 2>/dev/null || true
-  sleep 15
+
+  # Wait for Supervisor to initialize, then restart HA Core.
+  # This fixes the analytics race condition (HassioNotReadyError) where HA Core
+  # starts before Supervisor is fully ready.
+  echo "  ⏳ Waiting for Supervisor to initialize (30s)..."
+  sleep 30
+  echo "  🔄 Restarting HA Core (fixes analytics race condition)..."
+  docker restart homeassistant 2>/dev/null && echo "  ✅ HA Core restarting..." || echo "  ⚠️  HA Core restart skipped (may not be running yet)"
 }
 
 # Monitor supervisor container and re-apply patches after restarts/updates
@@ -161,7 +189,7 @@ monitor_supervisor() {
     docker events --filter "container=hassio_supervisor" --filter "event=start" --format "{{.Status}}" 2>/dev/null | while read -r _; do
       echo "🔄 Supervisor container restarted, re-applying patches in 15s..."
       sleep 15
-      patch_supervisor
+      patch_supervisor  # includes Patch 3 + HA Core restart
     done
     sleep 30
   done
