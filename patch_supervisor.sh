@@ -84,19 +84,21 @@ docker restart hassio_supervisor
 echo "[patch_supervisor] Waiting for Supervisor to initialize..."
 sleep 8
 
-echo "[patch_supervisor] Checking unhealthy state via Home Assistant CLI..."
-python3 - <<'PY' 2>/dev/null || true
-import json
-import subprocess
+echo "[patch_supervisor] Clearing any remaining unhealthy state via API..."
+docker exec hassio_supervisor python3 -c "
+import urllib.request, json, time
+
+# Give the supervisor a moment to finish startup
+time.sleep(3)
 
 try:
-    result = subprocess.run(
-        ['ha', 'resolution', 'info', '--raw-json'],
-        capture_output=True,
-        text=True,
-        check=True,
+    # Internal supervisor API is accessible from within the container
+    req = urllib.request.Request(
+        'http://localhost/resolution',
+        headers={'Authorization': 'Bearer ' + open('/run/secrets/supervisor_token').read().strip()}
     )
-    data = json.loads(result.stdout)
+    resp = urllib.request.urlopen(req, timeout=5)
+    data = json.loads(resp.read())
     unhealthy = data.get('data', {}).get('unhealthy', [])
     print(f'  -> Unhealthy reasons after patch: {unhealthy}')
     if not unhealthy:
@@ -104,7 +106,7 @@ try:
     else:
         print('  -> Warning: still unhealthy — check supervisor logs')
 except Exception as e:
-    print(f'  -> Could not query resolution info via ha CLI: {e}')
-PY
+    print(f'  -> Could not query resolution API: {e}')
+" 2>/dev/null || true
 
 echo "[patch_supervisor] Done! Supervisor ist gepatcht — Add-on Installation sollte funktionieren."
