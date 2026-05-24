@@ -27,7 +27,6 @@ Then: **Command Palette** (`Ctrl+Shift+P`) → `Dev Containers: Reopen in Contai
 The container builds automatically and `devcontainer_bootstrap` runs on first start:
 - Installs backend + frontend dependencies
 - Starts Home Assistant Supervisor
-- Watches for Supervisor restarts and re-applies patches automatically
 
 ---
 
@@ -63,7 +62,6 @@ Expected output:
 ```
 
 The script is idempotent — run it again any time after a Supervisor update or restart.
-`devcontainer_bootstrap` watches for Supervisor restarts and re-patches automatically in the background.
 
 > **Note:** Use `docker restart hassio_supervisor` to restart the Supervisor manually.
 > `ha supervisor restart` recreates the container and loses the patches.

@@ -33,7 +33,8 @@
         "ms-vscode.makefile-tools",
         "esbenp.prettier-vscode",
         "dbaeumer.vscode-eslint",
-        "bradlc.vscode-tailwindcss"
+        "bradlc.vscode-tailwindcss",
+        "mhutchie.git-graph"
       ],
       "settings": {
         "terminal.integrated.profiles.linux": {
