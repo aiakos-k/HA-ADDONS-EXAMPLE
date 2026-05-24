@@ -78,11 +78,34 @@ if not found:
     print('  -> no files found with DOCKER_GATEWAY_UNPROTECTED (supervisor version may differ)')
 "
 
+echo "[patch_supervisor] Patching HA Core API socket (use_unix_socket → TCP)..."
+docker exec hassio_supervisor python3 -c "
+import py_compile
+path = '/usr/src/supervisor/supervisor/homeassistant/api.py'
+with open(path) as f: content = f.read()
+marker = 'return False  # DevContainer: use_unix_socket forced off'
+if marker not in content:
+    point = 'Callers should ensure the container is running before using this.\n        \"\"\"'
+    if point in content:
+        with open(path, 'w') as f:
+            f.write(content.replace(point,
+                point + '\n        return False  # DevContainer: use_unix_socket forced off'))
+        py_compile.compile(path, doraise=True)
+        print('  -> PATCHED')
+    else:
+        print('  -> insert point not found (supervisor version may differ)')
+else:
+    print('  -> already patched')
+"
+
 echo "[patch_supervisor] Restarting Supervisor..."
 docker restart hassio_supervisor
 
-echo "[patch_supervisor] Waiting for Supervisor to initialize..."
-sleep 8
+echo "[patch_supervisor] Waiting for Supervisor to initialize (30s)..."
+sleep 30
+
+echo "[patch_supervisor] Restarting HA Core (fixes analytics race condition)..."
+docker restart homeassistant && echo "  -> HA Core restarting..." || echo "  -> HA Core restart failed (may not be running yet)"
 
 echo "[patch_supervisor] Clearing any remaining unhealthy state via API..."
 docker exec hassio_supervisor python3 -c "
