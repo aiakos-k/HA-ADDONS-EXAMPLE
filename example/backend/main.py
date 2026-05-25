@@ -9,10 +9,11 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from app.ha_client import HAClient
-from app.router import router
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
+
+from app.ha_client import HAClient
+from app.router import router
 
 # Configure logging
 logging.basicConfig(

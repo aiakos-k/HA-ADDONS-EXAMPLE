@@ -2,7 +2,7 @@
  * Home Assistant API Client
  */
 
-import axios, { AxiosInstance } from "axios";
+import axios, { type AxiosInstance } from "axios";
 
 interface HAResponse<T = any> {
   success: boolean;
@@ -69,13 +69,10 @@ class HAClient {
   async callService(
     domain: string,
     service: string,
-    data?: Record<string, any>,
+    data?: Record<string, any>
   ): Promise<HAResponse> {
     try {
-      const response = await this.client.post(
-        `/service/${domain}/${service}`,
-        data,
-      );
+      const response = await this.client.post(`/service/${domain}/${service}`, data);
       return response.data;
     } catch (error) {
       console.error(`Failed to call service ${domain}.${service}:`, error);
@@ -151,19 +148,14 @@ class HAClient {
   /**
    * Reconnect with backoff
    */
-  private reconnect(
-    onMessage: (data: any) => void,
-    onError?: (error: Event) => void,
-  ) {
+  private reconnect(onMessage: (data: any) => void, onError?: (error: Event) => void) {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
       console.error("Max reconnection attempts reached");
       return;
     }
 
-    const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
-    console.log(
-      `Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts + 1})`,
-    );
+    const delay = Math.min(1000 * 2 ** this.reconnectAttempts, 30000);
+    console.log(`Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts + 1})`);
 
     this.reconnectAttempts++;
 

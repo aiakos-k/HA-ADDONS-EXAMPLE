@@ -110,6 +110,8 @@ panel_title: Example Dashboard
 
 ```dockerfile
 # Stage 1: Frontend bauen
+ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
+
 FROM node:20-alpine AS frontend-build
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
@@ -125,7 +127,9 @@ COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
 ```
 
 - Frontend wird im Build-Stage kompiliert, nur `dist/` wird ins finale Image kopiert
-- `$BUILD_FROM` ist das HA Base Image (wird von `build.yaml` gesetzt)
+- `BUILD_FROM` hat einen Standardwert direkt im Dockerfile (kein `build.yaml` mehr nötig)
+- Der Supervisor übergibt `BUILD_FROM` beim Build, falls er es ermitteln kann; sonst greift der Default
+- `TARGETARCH` (Docker BuildKit) bestimmt die Zielarchitektur für Binaries wie `tempio`
 
 ---
 
@@ -142,28 +146,29 @@ exec python3 main.py
 
 ---
 
-## 7. DevContainer-spezifische Workarounds
+## 7. DevContainer (`devcontainer:5-apps`)
 
-Im DevContainer fehlen systemd, dbus und os-agent. Das verursacht zwei Probleme:
+Das offizielle `ghcr.io/home-assistant/devcontainer:5-apps` Image ist systemd-basiert
+und bringt alle nötigen Komponenten mit. Es sind **keine manuellen Patches** mehr nötig.
 
-### 7.1 Firewall-Check schlägt fehl
+> Referenz: [home-assistant/apps-example](https://github.com/home-assistant/apps-example)
+> — regelmäßig abgleichen, insbesondere `.devcontainer.json` und `.vscode/tasks.json`.
 
-Der Supervisor versucht iptables-Regeln über systemd zu setzen → `docker_gateway_unprotected`.
+**Wichtige Einstellungen in `.devcontainer.json`:**
 
-**Patch** (in `devcontainer_bootstrap`): Die Methode `apply_gateway_firewall_rules` wird
-durch einen No-Op ersetzt.
+```json
+{
+  "image": "ghcr.io/home-assistant/devcontainer:5-apps",
+  "overrideCommand": false,
+  "containerEnv": {
+    "SUPERVISOR_CHANNEL": "beta"
+  }
+}
+```
 
-### 7.2 Diagnostics/Analytics-Speichern schlägt fehl
-
-Beim Onboarding ruft HA `set_diagnostics()` über D-Bus auf → OS-Agent nicht vorhanden → Fehler.
-
-**Patch**: Der `set_diagnostics()`-Aufruf wird in `try/except` gewrappt.
-
-### 7.3 Automatisches Re-Patching
-
-Der Supervisor-Container wird bei Updates neugebaut → Patches gehen verloren.
-`devcontainer_bootstrap` überwacht `docker events` und patcht automatisch nach jedem
-Supervisor-Neustart.
+- `overrideCommand: false` — erforderlich damit systemd im Container hochfährt
+- `SUPERVISOR_CHANNEL: beta` — stellt sicher, dass aktuelle Supervisor-Versionen genutzt werden
+- HA ist nach dem Start unter **http://localhost:7123** erreichbar
 
 ---
 
@@ -192,8 +197,8 @@ curl -X POST \
 | `main.py` | Static mount **nach** API-Routen | Sonst fängt Catch-All die API ab |
 | `config.yaml` | `ingress_port: 8000` | Muss zum uvicorn-Port passen |
 | `config.yaml` | `ingress_entry_point: /` | Supervisor lädt Root-URL |
+| `Dockerfile` | `ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23` | Default Base Image ohne build.yaml |
 | `Dockerfile` | Multi-Stage: `npm run build` | Frontend wird mit `base: './'` gebaut |
-| `devcontainer_bootstrap` | Firewall + Diagnostics Patches | DevContainer hat kein systemd/dbus |
 
 ---
 
@@ -250,12 +255,6 @@ ruff format .        # Formatieren
 
 **Add-on nicht in Seitenleiste:**
 → `ingress_panel: true` über Supervisor-API setzen (siehe Abschnitt 8)
-
-**"Unhealthy: docker_gateway_unprotected":**
-→ Firewall-Patch im Supervisor fehlt (nur DevContainer-Problem)
-
-**"Failed to save" beim Onboarding:**
-→ Diagnostics-Patch im Supervisor fehlt (nur DevContainer-Problem)
 
 **Assets laden nicht (net::ERR_ABORTED 404):**
 → `base` in vite.config.ts ist nicht `'./'`, oder Frontend wurde nicht neu gebaut

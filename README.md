@@ -17,6 +17,13 @@ Dieses Repository zeigt die moderne, empfohlene Architektur für HA-Add-ons:
 - [Home Assistant Add-on Developer Docs](https://developers.home-assistant.io/docs/add-ons)
 - [WebSocket API Reference](https://developers.home-assistant.io/docs/api/websocket/)
 
+## 🔗 Offizielles HA Template
+
+Dieses Repository basiert auf dem offiziellen Home Assistant Apps-Template:
+**https://github.com/home-assistant/apps-example**
+
+Bei Updates regelmäßig abgleichen — insbesondere `.devcontainer.json`, `.vscode/tasks.json` und `example/Dockerfile`.
+
 ## 🏗️ Add-ons in diesem Repository
 
 ### [Example Add-on](./example)
@@ -60,10 +67,7 @@ code .
 # 4. Home Assistant starten (falls nicht automatisch gestartet)
 supervisor_run
 
-# 5. Supervisor patchen (nur beim ersten Start nötig)
-chmod +x ./patch_supervisor.sh && ./patch_supervisor.sh
-
-# 6. Add-on bauen und starten
+# 5. Add-on bauen und starten
 ha apps rebuild --force local_example
 ha apps start local_example
 ```

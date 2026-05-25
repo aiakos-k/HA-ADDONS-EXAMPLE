@@ -3,7 +3,7 @@
 import asyncio
 import json
 import logging
-from typing import Any, Dict, Optional
+from typing import Any
 
 import aiohttp
 
@@ -15,8 +15,8 @@ class HAClient:
 
     def __init__(self):
         self.url = "ws://supervisor/core/websocket"
-        self.session: Optional[aiohttp.ClientSession] = None
-        self.ws: Optional[aiohttp.ClientWebSocketResponse] = None
+        self.session: aiohttp.ClientSession | None = None
+        self.ws: aiohttp.ClientWebSocketResponse | None = None
         self.connected = False
         self.auth_token = None
         self._message_id = 0
@@ -87,7 +87,7 @@ class HAClient:
             logger.error(f"WebSocket listen error: {e}")
             self.connected = False
 
-    async def _handle_message(self, data: Dict[str, Any]):
+    async def _handle_message(self, data: dict[str, Any]):
         """Handle incoming message from Home Assistant"""
         msg_type = data.get("type")
 
@@ -104,7 +104,7 @@ class HAClient:
         auth_message = {"type": "auth", "access_token": self.auth_token}
         await self.ws.send_json(auth_message)
 
-    async def handle_message(self, message: str) -> Dict[str, Any]:
+    async def handle_message(self, message: str) -> dict[str, Any]:
         """Handle message from WebSocket client"""
         try:
             data = json.loads(message)
@@ -120,12 +120,12 @@ class HAClient:
             logger.error(f"Error handling message: {e}")
             return {"error": str(e)}
 
-    async def _get_entities(self) -> Dict[str, Any]:
+    async def _get_entities(self) -> dict[str, Any]:
         """Get list of entities from Home Assistant"""
         # This would send a get_states request to Home Assistant
         return {"success": True, "entities": []}
 
-    async def _call_service(self, data: Dict[str, Any]) -> Dict[str, Any]:
+    async def _call_service(self, data: dict[str, Any]) -> dict[str, Any]:
         """Call a Home Assistant service"""
         domain = data.get("domain")
         service = data.get("service")
