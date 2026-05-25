@@ -6,6 +6,9 @@
 # Fixes the "unhealthy" state (docker_gateway_unprotected / dbus errors)
 # that blocks Add-on installation.
 #
+# NOTE: With devcontainer:5-apps this script is likely no longer needed.
+# Keep it as a fallback for older supervisor versions or different setups.
+#
 # Usage:
 #   chmod +x ./patch_supervisor.sh && ./patch_supervisor.sh
 #

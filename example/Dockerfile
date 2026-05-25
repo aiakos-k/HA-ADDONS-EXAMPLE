@@ -1,5 +1,5 @@
-# https://developers.home-assistant.io/docs/add-ons/configuration#add-on-dockerfile
-ARG BUILD_FROM
+# https://developers.home-assistant.io/docs/apps/configuration#app-dockerfile
+ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
 
 # Stage 1: Build React Frontend
 FROM node:20-alpine AS frontend-build
@@ -16,15 +16,23 @@ RUN npm run build
 FROM $BUILD_FROM
 
 # Install required tools
-ARG TEMPIO_VERSION BUILD_ARCH
+ARG TEMPIO_VERSION=2024.11.2
+ARG TARGETARCH
 RUN \
-    apk add --no-cache \
+    if [ -z "${TARGETARCH}" ]; then \
+        echo "TARGETARCH is not set, please use Docker BuildKit for the build." && exit 1; \
+    fi \
+    && case "${TARGETARCH}" in \
+        amd64) tempio_arch="amd64" ;; \
+        arm64) tempio_arch="aarch64" ;; \
+        *) echo "Unsupported TARGETARCH: ${TARGETARCH}" && exit 1 ;; \
+    esac \
+    && apk add --no-cache \
         python3 \
         py3-pip \
         curl \
-    && \
-    curl -sSLf -o /usr/bin/tempio \
-    "https://github.com/home-assistant/tempio/releases/download/${TEMPIO_VERSION}/tempio_${BUILD_ARCH}" \
+    && curl -sSLf -o /usr/bin/tempio \
+        "https://github.com/home-assistant/tempio/releases/download/${TEMPIO_VERSION}/tempio_${tempio_arch}" \
     && chmod +x /usr/bin/tempio
 
 # Install Python dependencies
@@ -53,3 +61,9 @@ EXPOSE 8000
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
     CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+
+LABEL \
+    org.opencontainers.image.title="Home Assistant Add-on: Example add-on" \
+    org.opencontainers.image.description="Modernes Home Assistant Add-on mit FastAPI Backend und React Frontend" \
+    org.opencontainers.image.source="https://github.com/home-assistant/addons-example" \
+    org.opencontainers.image.licenses="EUPL-1.2"
