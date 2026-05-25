@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c ' *)",
+      "Bash(npm cache *)",
+      "Bash(grep -iE \"ingress.*assets|valid ingress|/ingress/[a-zA-Z0-9_-]{20,}\")",
+      "Bash(docker cp *)",
+      "Bash(grep -iE \"ingress.*[a-zA-Z0-9_-]{20,}\")"
+    ],
+    "additionalDirectories": [
+      "/tmp"
+    ]
+  }
+}
