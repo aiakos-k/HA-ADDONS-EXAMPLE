@@ -2,66 +2,75 @@
 
 ## Prerequisites
 
-- VS Code with **Dev Containers** extension
-- Docker Desktop
+- Docker (als Host-Runtime)
 - Git
+- VS Code (optional — die Toolchain steckt im zentralen DevContainer)
 
 ---
 
-## Setup (DevContainer)
+## Setup (zentrale Plattform `ha-development`)
+
+Dieses Repository wird **innerhalb** der zentralen Plattform `ha-development`
+entwickelt. Es gibt **kein eigenes DevContainer** in diesem Repo mehr: VS Code
+würde sonst für den Ordner einen zweiten Container starten und mit dem zentralen
+Container um Ports kollidieren.
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/aiakos-k/HA-ADDONS-EXAMPLE.git
-cd ha-addons-example
+# 1. Zentrale Plattform holen
+git clone <url> ~/ha-development
+cd ~/ha-development
 
-# 2. Install root dependencies (activates Husky pre-commit hooks)
-npm install
+# 2. Add-on-Repository klonen (landet automatisch unter projects/)
+bash scripts/bootstrap.sh --clone
 
-# 3. Open in VS Code
-code .
+# 3. Root-Abhängigkeiten installieren (aktiviert Husky pre-commit)
+cd projects/ha-addons-example && npm install
+
+# 4. In VS Code öffnen
+code ~/ha-development
 ```
 
-Then: **Command Palette** (`Ctrl+Shift+P`) → `Dev Containers: Reopen in Container`
-
-The container builds automatically and `devcontainer_bootstrap` runs on first start:
-- Installs backend + frontend dependencies
-- Starts Home Assistant Supervisor
+Der zentrale DevContainer bringt mit: Python/uv, Node 20 (+ Node 22 für
+KI-Agenten), Ruff, Biome, ESPHome, PlatformIO, Pi, Claude Code und Copilot CLI.
 
 ---
 
 ## Start Home Assistant
 
-After the container is ready, start the Supervisor if it is not already running:
+Supervisor und Home Assistant Core laufen zentral (Variante B, Supervisor gegen
+den Docker-Daemon des Hosts):
 
 ```bash
-supervisor_run
+cd ~/ha-development
+bash scripts/ha-stack.sh up      # Supervisor + Core starten
+bash scripts/ha-stack.sh url     # URL der HA-Oberfläche
 ```
 
-Home Assistant is available at **http://localhost:7123**
+Home Assistant ist danach unter der von `ha-stack.sh url` gemeldeten Adresse
+erreichbar (Standard: **http://localhost**).
 
 ---
 
 ## Install the Add-on
 
-1. Go to **Settings → Add-ons → Add-on Store** in Home Assistant
-2. Find **Example add-on** under Local add-ons
-3. Click **Install**
+```bash
+bash scripts/ha-stack.sh apps install local_example
+bash scripts/ha-stack.sh apps start   local_example
+```
 
-The Supervisor builds the image locally from the Dockerfile (no registry needed).
-The add-on appears in the sidebar as **Example Dashboard** via Ingress.
+Der Supervisor baut das Image lokal aus dem Dockerfile (kein Registry nötig).
+Das Add-on erscheint in der Seitenleiste als **Example Dashboard** (Ingress).
 
 ---
 
 ## Useful Commands
 
 ```bash
-# Rebuild and restart the add-on after code changes
-ha apps rebuild --force local_example
-ha apps start local_example
-
-# View add-on logs
-ha apps logs -f local_example
+# Alles zentral (Prefix: bash scripts/ha-stack.sh)
+bash scripts/ha-stack.sh apps rebuild local_example   # neu bauen
+bash scripts/ha-stack.sh apps start   local_example   # starten
+bash scripts/ha-stack.sh logs         local_example   # Logs
+bash scripts/ha-stack.sh status                       # Übersicht
 ```
 
 ---
@@ -79,15 +88,23 @@ ha apps logs -f local_example
 | `example/frontend/src/App.tsx` | React app root |
 | `example/frontend/src/api/client.ts` | Frontend API client (Ingress-aware) |
 | `example/frontend/biome.json` | Biome linter/formatter configuration |
-| `.devcontainer.json` | VS Code DevContainer config |
 | `.github/workflows/codeql.yml` | CodeQL security analysis |
 | `.husky/pre-commit` | Pre-commit hook (Biome + Ruff) |
 | `package.json` | Root package (Husky) |
-| `devcontainer_bootstrap` | Post-start setup + Supervisor monitor |
+
+> Supervisor, Home Assistant Core, DevContainer und Toolchain liegen in der
+> zentralen Plattform `ha-development` (Verzeichnis `projects/ha-addons-example`).
 
 ---
 
 ## Troubleshooting
+
+### Supervisor-Patches fehlen (z. B. `docker_gateway_unprotected`)
+
+```bash
+cd ~/ha-development
+bash scripts/ha-stack.sh patch    # Patches anwenden und Supervisor neu starten
+```
 
 ### Add-on install fails with `403` / image pull error
 
@@ -98,8 +115,9 @@ remove it.
 ### Add-on panel missing from sidebar
 
 ```bash
-ha apps rebuild --force local_example
-ha apps start local_example
+cd ~/ha-development
+bash scripts/ha-stack.sh apps rebuild local_example
+bash scripts/ha-stack.sh apps start   local_example
 ```
 
 ### Port already in use
@@ -147,4 +165,4 @@ Husky runs both tools automatically on every `git commit` — only staged files 
 - [FastAPI Documentation](https://fastapi.tiangolo.com/tutorial/)
 - [React Documentation](https://react.dev/learn)
 - [HA WebSocket API](https://developers.home-assistant.io/docs/api/websocket/)
-- [TEMPLATE_GUIDE.md](./TEMPLATE_GUIDE.md) — Ingress routing, DevContainer patches, CI/CD details
+- [TEMPLATE_GUIDE.md](./TEMPLATE_GUIDE.md) — Ingress-Routing, CI/CD-Details

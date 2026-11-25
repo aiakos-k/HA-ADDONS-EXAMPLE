@@ -146,29 +146,27 @@ exec python3 main.py
 
 ---
 
-## 7. DevContainer (`devcontainer:5-apps`)
+## 7. Entwicklungsumgebung (zentrale Plattform)
 
-Das offizielle `ghcr.io/home-assistant/devcontainer:5-apps` Image ist systemd-basiert
-und bringt alle nötigen Komponenten mit. Es sind **keine manuellen Patches** mehr nötig.
+Dieses Repository hat **kein eigenes DevContainer** mehr. Entwicklung, Tests und
+der Home-Assistant-Stack laufen in der zentralen Plattform `ha-development`:
 
-> Referenz: [home-assistant/apps-example](https://github.com/home-assistant/apps-example)
-> — regelmäßig abgleichen, insbesondere `.devcontainer.json` und `.vscode/tasks.json`.
-
-**Wichtige Einstellungen in `.devcontainer.json`:**
-
-```json
-{
-  "image": "ghcr.io/home-assistant/devcontainer:5-apps",
-  "overrideCommand": false,
-  "containerEnv": {
-    "SUPERVISOR_CHANNEL": "beta"
-  }
-}
+```bash
+cd ~/ha-development
+bash scripts/ha-stack.sh up                    # Supervisor + Core
+bash scripts/ha-stack.sh apps install local_example
+bash scripts/ha-stack.sh apps start   local_example
 ```
 
-- `overrideCommand: false` — erforderlich damit systemd im Container hochfährt
-- `SUPERVISOR_CHANNEL: beta` — stellt sicher, dass aktuelle Supervisor-Versionen genutzt werden
-- HA ist nach dem Start unter **http://localhost:7123** erreichbar
+| Thema | Ort |
+|---|---|
+| DevContainer (Toolchain, KI-Agenten) | `ha-development/.devcontainer/` |
+| Supervisor + Core | `ha-development/scripts/ha-stack.sh` |
+| Supervisor-Patches (Dev-Host) | `ha-development/scripts/ha-stack.sh` → `apply_supervisor_patches()` |
+| Lint / Tests | `ha-development/scripts/lint-addons.sh`, `test-addons.sh` |
+
+> Referenz für das Add-on-Template: [home-assistant/apps-example](https://github.com/home-assistant/apps-example)
+> — regelmäßig abgleichen (z. B. `example/Dockerfile`, `example/config.yaml`).
 
 ---
 

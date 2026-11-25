@@ -22,7 +22,11 @@ Dieses Repository zeigt die moderne, empfohlene Architektur für HA-Add-ons:
 Dieses Repository basiert auf dem offiziellen Home Assistant Apps-Template:
 **https://github.com/home-assistant/apps-example**
 
-Bei Updates regelmäßig abgleichen — insbesondere `.devcontainer.json`, `.vscode/tasks.json` und `example/Dockerfile`.
+Bei Updates regelmäßig abgleichen — insbesondere `example/Dockerfile`, `example/config.yaml` und die CI-Workflows.
+
+> **Hinweis:** Das frühere eigene DevContainer (`.devcontainer.json`,
+> `devcontainer_bootstrap`) wurde entfernt. Die Entwicklung läuft jetzt in der
+> zentralen Plattform `ha-development` (siehe [QUICKSTART.md](./QUICKSTART.md)).
 
 ## 🏗️ Add-ons in diesem Repository
 
@@ -39,7 +43,7 @@ Modernes Home Assistant Add-on mit **FastAPI Backend**, **React Frontend** und *
 - ✅ TypeScript für Type-Safety
 - ✅ Ingress UI Integration
 - ✅ Multi-Stage Docker Build
-- ✅ VS Code DevContainer
+- ✅ Zentrale Entwicklungsplattform `ha-development` (Toolchain + HA-Stack)
 - ✅ Async Architecture
 - ✅ Biome (Linting & Formatting, Frontend)
 - ✅ Ruff (Linting & Formatting, Backend)
@@ -51,28 +55,28 @@ Modernes Home Assistant Add-on mit **FastAPI Backend**, **React Frontend** und *
 
 ## 🚀 Schnelleinstieg
 
-### Mit VS Code DevContainer
+### Mit der zentralen Plattform `ha-development` (empfohlen)
 
 ```bash
-# 1. Repository klonen
-git clone <this-repository>
-cd ha-addons-example
+# 1. Zentrale Plattform klonen
+git clone <url> ~/ha-development
+cd ~/ha-development
 
-# 2. In VS Code öffnen
-code .
+# 2. Dieses Repository als Projekt klonen
+bash scripts/bootstrap.sh --clone
 
-# 3. Remote Container Extension öffnen
-# Command Palette: "Dev Container: Reopen in Container"
+# 3. In VS Code öffnen (öffnet den zentralen DevContainer)
+code ~/ha-development
 
-# 4. Home Assistant starten (falls nicht automatisch gestartet)
-supervisor_run
+# 4. Home Assistant starten
+bash scripts/ha-stack.sh up
 
 # 5. Add-on bauen und starten
-ha apps rebuild --force local_example
-ha apps start local_example
+bash scripts/ha-stack.sh apps rebuild local_example
+bash scripts/ha-stack.sh apps start   local_example
 ```
 
-### Lokale Entwicklung ohne DevContainer
+### Lokale Entwicklung ohne Container
 
 ```bash
 # Root-Dependencies installieren (Husky)
@@ -93,13 +97,13 @@ npm run dev
 Backend: http://localhost:8000
 Frontend: http://localhost:3000
 
-> **Im DevContainer** öffne http://localhost:8123 → Das Add-on erscheint in der **Seitenleiste**.
+> **Im zentralen DevContainer** öffne die von `bash scripts/ha-stack.sh url`
+> gemeldete Adresse → Das Add-on erscheint in der **Seitenleiste**.
 
 ## 📁 Projektstruktur
 
 ```
 ha-addons-example/
-├── .devcontainer.json          # VS Code DevContainer Config
 ├── .github/
 │   └── workflows/
 │       ├── builder.yaml        # Multi-Arch Docker Build
@@ -135,8 +139,6 @@ ha-addons-example/
 │   ├── build.yaml              # Build Config
 │   ├── CHANGELOG.md
 │   └── DOCS.md
-├── devcontainer_bootstrap      # Post-start setup + Supervisor monitor
-├── patch_supervisor.sh         # Supervisor patch für DevContainer
 ├── LICENSE
 └── repository.yaml             # Repository Config
 ```
@@ -273,15 +275,17 @@ docker build -t test_addon ./example
 docker run --network="host" test_addon
 ```
 
-### Im Home Assistant DevContainer
+### Im zentralen HA-Stack
 
 ```bash
+cd ~/ha-development
+
 # Rebuild & Start Add-on
-ha apps rebuild --force local_example
-ha apps start local_example
+bash scripts/ha-stack.sh apps rebuild local_example
+bash scripts/ha-stack.sh apps start   local_example
 
 # View Logs
-docker logs --follow addon_local_example
+bash scripts/ha-stack.sh logs local_example
 ```
 
 ## 📝 Weitere Schritte nach Setup
@@ -312,13 +316,14 @@ npm run build
 
 ### Add-on nicht in der Seitenleiste
 ```bash
+cd ~/ha-development
 # Add-on neu bauen und starten
-ha apps rebuild --force local_example
-ha apps start local_example
+bash scripts/ha-stack.sh apps rebuild local_example
+bash scripts/ha-stack.sh apps start   local_example
 ```
 
 ### WebSocket Verbindung fehlgeschlagen
-- Im DevContainer: WebSocket läuft auf `supervisor` Hostname
+- Im Add-on-Container: WebSocket läuft auf `supervisor` Hostname
 - Nicht `localhost`!
 
 ## Support
