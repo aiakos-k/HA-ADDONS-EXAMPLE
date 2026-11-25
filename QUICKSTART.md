@@ -151,7 +151,7 @@ Husky runs both tools automatically on every `git commit` — only staged files 
 
 1. Rename the `example/` folder to your add-on name
 2. Update `slug:`, `name:`, `version:` in `config.yaml`
-3. Update `build.yaml` labels
+3. Update the `IMAGE_PATTERN` in `.github/workflows/builder.yaml`
 4. Update the grep pattern in `.husky/pre-commit` if the directory name changed
 5. Implement your backend + frontend
 6. Push to GitHub → CI automatically builds and pushes

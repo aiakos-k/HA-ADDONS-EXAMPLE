@@ -1,6 +1,7 @@
-#!/usr/bin/with-contenv bashio
+#!/command/with-contenv bashio
+# shellcheck shell=bash
 # ==============================================================================
-# Home Assistant Add-on Service Start
+# Home Assistant Add-on: Example
 # ==============================================================================
 # FastAPI backend server that communicates with Home Assistant
 # https://developers.home-assistant.io/docs/add-ons/

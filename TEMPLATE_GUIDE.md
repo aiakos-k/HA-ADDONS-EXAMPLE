@@ -133,7 +133,7 @@ COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
 
 ---
 
-## 6. Service-Start (`rootfs/etc/services.d/example/run`)
+## 6. Service-Start (`rootfs/etc/s6-overlay/s6-rc.d/example/run`)
 
 ```bash
 #!/usr/bin/with-contenv bashio

@@ -1,5 +1,13 @@
 <!-- https://developers.home-assistant.io/docs/add-ons/presentation#keeping-a-changelog -->
 
+## 1.3.0
+
+- Migrate the service definitions from the legacy `/etc/services.d` layout to
+  S6 overlay v3 (`/etc/s6-overlay/s6-rc.d`) with a user bundle
+- Use the current `finish` script logic for S6 overlay v3
+- Define the base image via `ARG BUILD_FROM` in the Dockerfile (no `build.yaml`)
+- Add the `io.hass.*` image labels
+
 ## 1.2.1
 
 - Improve the DevContainer bootstrap and Supervisor patch flow for current Home Assistant/Supervisor builds

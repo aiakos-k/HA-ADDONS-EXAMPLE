@@ -1,9 +1,9 @@
 # https://developers.home-assistant.io/docs/add-ons/configuration#add-on-config
 # Note: no "image:" field here intentionally.
 # Local dev: Supervisor builds from Dockerfile automatically (HA UI "Install" works).
-# CI: builder.yaml injects image: ghcr.io/<owner>/<slug>-{arch} before building.
+# CI: .github/workflows/builder.yaml publishes the images via IMAGE_PATTERN.
 name: Example add-on
-version: "1.2.1"
+version: "1.3.0"
 slug: example
 description: Modernes Home Assistant Add-on mit FastAPI Backend, React Frontend und WebSocket Integration
 url: "https://github.com/home-assistant/addons-example/tree/main/example"

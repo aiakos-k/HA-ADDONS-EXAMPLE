@@ -133,10 +133,9 @@ ha-addons-example/
 │   │       ├── hooks/
 │   │       └── components/
 │   ├── rootfs/                 # Runtime Files
-│   │   └── etc/services.d/
+│   │   └── etc/s6-overlay/
 │   ├── Dockerfile              # Multi-Stage Build
 │   ├── config.yaml             # Add-on Config
-│   ├── build.yaml              # Build Config
 │   ├── CHANGELOG.md
 │   └── DOCS.md
 ├── LICENSE

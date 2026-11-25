@@ -1,4 +1,6 @@
-# https://developers.home-assistant.io/docs/apps/configuration#app-dockerfile
+# https://contributors.home-assistant.io/apps/guides/dockerfile/
+# Since Supervisor 2026.04.0 BUILD_FROM is no longer passed automatically,
+# so the base image is defined here as a default (multi-arch manifest).
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
 
 # Stage 1: Build React Frontend
@@ -62,7 +64,11 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
     CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
 
+# The Supervisor and the CI set io.hass.version and io.hass.arch.
 LABEL \
+    io.hass.type="addon" \
+    io.hass.name="Example add-on" \
+    io.hass.description="Modernes Home Assistant Add-on mit FastAPI Backend und React Frontend" \
     org.opencontainers.image.title="Home Assistant Add-on: Example add-on" \
     org.opencontainers.image.description="Modernes Home Assistant Add-on mit FastAPI Backend und React Frontend" \
     org.opencontainers.image.source="https://github.com/home-assistant/addons-example" \
