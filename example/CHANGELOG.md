@@ -10,6 +10,7 @@
 - Pre-commit hook: install Ruff on demand and use a user-writable Ruff cache directory
 - Add `AGENTS.md`, `.python-version` (Python 3.12), `.vscode/launch.json` and `.vscode/extensions.json`
 - Ruff target version `py312` and documented lint rule selection
+- Fix the cache headers of the single-page application: `index.html` is served with `no-cache, no-store, must-revalidate`, the hashed asset files with `public, max-age=31536000, immutable`, and unknown paths without a file extension fall back to `index.html` (client-side routing survives a page reload)
 
 ## 1.2.1
 
