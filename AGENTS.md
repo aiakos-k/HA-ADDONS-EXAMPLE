@@ -17,6 +17,7 @@ FastAPI backend and a React (Vite + antd) frontend.
 | `example/frontend/src/` | React sources |
 | `.github/workflows/builder.yaml` | CI: builds and publishes the add-on image |
 | `AGENTS.md`, `QUICKSTART.md` | These instructions and the setup guide |
+| `OVERVIEW.md` | Full architectural description (backend, frontend, add-on specifics) |
 
 ## Development environment
 

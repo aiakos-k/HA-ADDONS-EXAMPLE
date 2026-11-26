@@ -14,6 +14,10 @@ Dieses Repository zeigt die moderne, empfohlene Architektur für HA-Add-ons:
 
 ## 📚 Dokumentation
 
+- [OVERVIEW.md](./OVERVIEW.md) — **vollständige Architektur-Beschreibung** (Backend, Frontend, Add-on-Spezifika, Gotchas)
+- [AGENTS.md](./AGENTS.md) — kurze Agenten-Anweisungen (Konventionen, Release-Regeln)
+- [QUICKSTART.md](./QUICKSTART.md) — Setup in der zentralen Plattform `ha-development`
+- [TEMPLATE_GUIDE.md](./TEMPLATE_GUIDE.md) — Ingress-Routing, s6-overlay, CI/CD im Detail
 - [Home Assistant Add-on Developer Docs](https://developers.home-assistant.io/docs/add-ons)
 - [WebSocket API Reference](https://developers.home-assistant.io/docs/api/websocket/)
 
