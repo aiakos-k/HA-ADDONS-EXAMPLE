@@ -12,6 +12,18 @@
 - Add `AGENTS.md`, `.python-version` (Python 3.12), `.vscode/launch.json` and `.vscode/extensions.json`
 - Ruff target version `py312` and documented lint rule selection
 - Fix the cache headers of the single-page application: `index.html` is served with `no-cache, no-store, must-revalidate`, the hashed asset files with `public, max-age=31536000, immutable`, and unknown paths without a file extension fall back to `index.html` (client-side routing survives a page reload)
+- Update backend dependencies:
+	- `fastapi` to `0.136.3`
+	- `uvicorn` to `0.48.0`
+	- `pydantic` to `2.13.4`
+	- `pydantic-settings` to `2.14.1`
+	- `ruff` dev requirement to `>=0.15.14`
+- Update frontend dependencies:
+	- `react` and `react-dom` to `19.2.7`
+	- `@types/react` to `19.2.16`
+	- `@ant-design/icons` to `6.2.5`
+	- `axios` to `1.17.0`
+	- `zustand` to `5.0.14`
 
 ## 1.2.1
 
