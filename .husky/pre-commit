@@ -2,6 +2,7 @@
 
 # ── Frontend: Biome ──────────────────────────────────────────────────────────
 STAGED_TS=$(git diff --cached --name-only --diff-filter=ACMR | grep -E "^example/frontend/src/.*\.(ts|tsx|js|jsx)$" || true)
+
 if [ -n "$STAGED_TS" ]; then
   echo "Biome: checking staged frontend files..."
   (cd example/frontend && npx biome check --write src) || exit 1
@@ -10,12 +11,19 @@ fi
 
 # ── Backend: Ruff ────────────────────────────────────────────────────────────
 STAGED_PY=$(git diff --cached --name-only --diff-filter=ACMR | grep "\.py$" || true)
+
 if [ -n "$STAGED_PY" ]; then
   echo "Ruff: checking staged Python files..."
   if ! command -v ruff >/dev/null 2>&1; then
-    echo "Error: ruff not found. Install it with: pip install ruff"
-    exit 1
+    echo "ruff not found — installing from requirements-dev.txt..."
+    pip install -r example/backend/requirements-dev.txt -q || {
+      echo "Error: ruff installation failed"
+      exit 1
+    }
   fi
+  # Use a user-writable cache dir (the repo-local .ruff_cache may be owned by root)
+  RUFF_CACHE_DIR="${RUFF_CACHE_DIR:-$HOME/.cache/ruff}"
+  export RUFF_CACHE_DIR
   echo "$STAGED_PY" | xargs ruff check --fix || exit 1
   echo "$STAGED_PY" | xargs ruff format || exit 1
   echo "$STAGED_PY" | xargs git add

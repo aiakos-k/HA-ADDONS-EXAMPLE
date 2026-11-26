@@ -22,7 +22,7 @@ Dieses Repository zeigt die moderne, empfohlene Architektur für HA-Add-ons:
 Dieses Repository basiert auf dem offiziellen Home Assistant Apps-Template:
 **https://github.com/home-assistant/apps-example**
 
-Bei Updates regelmäßig abgleichen — insbesondere `.devcontainer.json`, `.vscode/tasks.json` und `example/Dockerfile`.
+Bei Updates regelmäßig abgleichen — insbesondere `.vscode/tasks.json` und `example/Dockerfile`.
 
 ## 🏗️ Add-ons in diesem Repository
 
@@ -39,7 +39,8 @@ Modernes Home Assistant Add-on mit **FastAPI Backend**, **React Frontend** und *
 - ✅ TypeScript für Type-Safety
 - ✅ Ingress UI Integration
 - ✅ Multi-Stage Docker Build
-- ✅ VS Code DevContainer
+- ✅ s6-overlay v3 (Prozess-Supervision)
+- ✅ Zentrale Entwicklungsplattform `ha-development` (kein eigenes DevContainer)
 - ✅ Async Architecture
 - ✅ Biome (Linting & Formatting, Frontend)
 - ✅ Ruff (Linting & Formatting, Backend)
@@ -51,28 +52,32 @@ Modernes Home Assistant Add-on mit **FastAPI Backend**, **React Frontend** und *
 
 ## 🚀 Schnelleinstieg
 
-### Mit VS Code DevContainer
+### Mit der zentralen Plattform `ha-development`
+
+Dieses Repository hat **kein eigenes DevContainer** mehr. Entwicklung, Home Assistant
+(Supervisor + Core) und Toolchain laufen zentral in `ha-development`; das Add-on-Repo
+wird unter `projects/ha-addons-example` mit ausgecheckt.
 
 ```bash
-# 1. Repository klonen
-git clone <this-repository>
-cd ha-addons-example
+# 1. Zentrale Plattform holen
+git clone <url> ~/ha-development
+cd ~/ha-development
 
-# 2. In VS Code öffnen
-code .
+# 2. Repos klonen (landet automatisch unter projects/)
+bash scripts/bootstrap.sh --clone
 
-# 3. Remote Container Extension öffnen
-# Command Palette: "Dev Container: Reopen in Container"
+# 3. In VS Code öffnen (Multi-Root-Workspace)
+code ~/ha-development
 
-# 4. Home Assistant starten (falls nicht automatisch gestartet)
-supervisor_run
+# 4. Home Assistant starten
+bash scripts/ha-stack.sh up
 
 # 5. Add-on bauen und starten
-ha apps rebuild --force local_example
-ha apps start local_example
+bash scripts/ha-stack.sh apps rebuild local_example
+bash scripts/ha-stack.sh apps start   local_example
 ```
 
-### Lokale Entwicklung ohne DevContainer
+### Lokale Entwicklung ohne Docker/HA
 
 ```bash
 # Root-Dependencies installieren (Husky)
@@ -80,34 +85,41 @@ npm install
 
 # Backend
 cd example/backend
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 pip install -r requirements-dev.txt  # Ruff
 python main.py
 
 # Frontend (in anderem Terminal)
 cd example/frontend
-npm install --legacy-peer-deps
+npm ci
 npm run dev
 ```
 
 Backend: http://localhost:8000
 Frontend: http://localhost:3000
 
-> **Im DevContainer** öffne http://localhost:8123 → Das Add-on erscheint in der **Seitenleiste**.
+> **In der zentralen Plattform** öffne die von `ha-stack.sh url` gemeldete Adresse
+> → Das Add-on erscheint in der **Seitenleiste**.
 
 ## 📁 Projektstruktur
 
 ```
 ha-addons-example/
-├── .devcontainer.json          # VS Code DevContainer Config
 ├── .github/
 │   └── workflows/
-│       ├── builder.yaml        # Multi-Arch Docker Build
+│       ├── builder.yaml        # Multi-Arch Docker Build + GHCR Manifest
 │       ├── codeql.yml          # CodeQL Security Analysis
 │       └── lint.yaml           # HA Add-on Linter
 ├── .husky/
 │   └── pre-commit              # Biome + Ruff vor jedem Commit
+├── .vscode/
+│   ├── launch.json             # Debug-Konfigurationen (FastAPI / Chrome)
+│   ├── extensions.json
+│   └── tasks.json              # HA-Stack- und Build-Tasks
+├── AGENTS.md                   # Agenten-Anweisungen
 ├── package.json                # Root (Husky)
+├── .python-version             # Python 3.12 (wie im Add-on-Image)
 ├── example/                    # Example Add-on
 │   ├── backend/                # FastAPI Backend
 │   │   ├── main.py
@@ -128,15 +140,12 @@ ha-addons-example/
 │   │       ├── store/
 │   │       ├── hooks/
 │   │       └── components/
-│   ├── rootfs/                 # Runtime Files
-│   │   └── etc/services.d/
+│   ├── rootfs/                 # Runtime Files (s6-overlay v3)
+│   │   └── etc/s6-overlay/
 │   ├── Dockerfile              # Multi-Stage Build
 │   ├── config.yaml             # Add-on Config
-│   ├── build.yaml              # Build Config
 │   ├── CHANGELOG.md
 │   └── DOCS.md
-├── devcontainer_bootstrap      # Post-start setup + Supervisor monitor
-├── patch_supervisor.sh         # Supervisor patch für DevContainer
 ├── LICENSE
 └── repository.yaml             # Repository Config
 ```
@@ -145,7 +154,7 @@ ha-addons-example/
 
 ### Backend
 - **FastAPI** - Modernes Python Web Framework
-- **Python 3.11+** - Aktuelle Python Version
+- **Python 3.12** - Aktuelle Python Version (wie im Add-on-Image)
 - **aiohttp** - Async HTTP Client
 - **Pydantic** - Data Validation
 - **Uvicorn** - ASGI Server
@@ -163,7 +172,8 @@ ha-addons-example/
 
 ### Infrastructure
 - **Docker** - Containerization
-- **Alpine Linux 3.20** - Leichte Base Image
+- **Alpine Linux** - Leichte Base Image (`ghcr.io/home-assistant/base:3.23`)
+- **s6-overlay v3** - Prozess-Supervision im Add-on
 - **Home Assistant** - Smart Home Platform
 - **GitHub Actions** - CI/CD Pipeline + CodeQL Security Analysis
 - **Husky** - Git Pre-Commit Hooks
@@ -190,8 +200,8 @@ name: Mein Custom Add-on
 version: "1.0.0"
 ```
 
-> **Kein `image:` nötig.** Der CI-Builder trägt `ghcr.io/<owner>/<slug>-{arch}`
-> automatisch ein beim Push zu GitHub.
+> **Kein `image:` nötig.** Der Supervisor baut lokal aus dem Dockerfile; der CI
+> veröffentlicht die Images unter `ghcr.io/<owner>/addon-<slug>` (Multi-Arch-Manifest).
 
 5. Pushe zu deinem Repository
 6. Aktiviere GitHub Actions unter Settings → Actions → General
@@ -273,15 +283,15 @@ docker build -t test_addon ./example
 docker run --network="host" test_addon
 ```
 
-### Im Home Assistant DevContainer
+### Im Home Assistant (zentrale Plattform)
 
 ```bash
 # Rebuild & Start Add-on
-ha apps rebuild --force local_example
-ha apps start local_example
+bash scripts/ha-stack.sh apps rebuild local_example
+bash scripts/ha-stack.sh apps start   local_example
 
 # View Logs
-docker logs --follow addon_local_example
+bash scripts/ha-stack.sh logs local_example
 ```
 
 ## 📝 Weitere Schritte nach Setup
@@ -318,7 +328,7 @@ ha apps start local_example
 ```
 
 ### WebSocket Verbindung fehlgeschlagen
-- Im DevContainer: WebSocket läuft auf `supervisor` Hostname
+- Im Add-on läuft der WebSocket über den Hostnamen `supervisor`
 - Nicht `localhost`!
 
 ## Support

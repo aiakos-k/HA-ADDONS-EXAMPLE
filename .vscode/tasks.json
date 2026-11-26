@@ -2,44 +2,32 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Start Home Assistant",
+      "label": "HA-Stack starten (zentral)",
       "type": "shell",
-      "command": "supervisor_run",
-      "group": {
-        "kind": "test",
-        "isDefault": true
-      },
+      "command": "bash ../../scripts/ha-stack.sh up",
       "presentation": {
         "reveal": "always",
-        "panel": "new"
+        "panel": "shared"
       },
       "problemMatcher": []
     },
     {
-      "label": "Install App",
+      "label": "Add-on installieren (zentral)",
       "type": "shell",
-      "command": "ha apps install \"local_${input:appName}\"",
-      "group": {
-        "kind": "test",
-        "isDefault": false
-      },
+      "command": "bash ../../scripts/ha-stack.sh apps install local_${input:appName}",
       "presentation": {
         "reveal": "always",
-        "panel": "new"
+        "panel": "shared"
       },
       "problemMatcher": []
     },
     {
-      "label": "Start App",
+      "label": "Add-on neu bauen und starten (zentral)",
       "type": "shell",
-      "command": "ha apps stop \"local_${input:appName}\"; ha apps start \"local_${input:appName}\"; ha apps logs -f \"local_${input:appName}\"",
-      "group": {
-        "kind": "test",
-        "isDefault": false
-      },
+      "command": "bash ../../scripts/ha-stack.sh apps rebuild local_${input:appName} && bash ../../scripts/ha-stack.sh apps start local_${input:appName}",
       "presentation": {
         "reveal": "always",
-        "panel": "new"
+        "panel": "shared"
       },
       "problemMatcher": [],
       "runOptions": {
@@ -47,16 +35,147 @@
       }
     },
     {
-      "label": "Rebuild and Start App",
+      "label": "Add-on-Logs (zentral)",
       "type": "shell",
-      "command": "ha apps rebuild --force \"local_${input:appName}\"; ha apps start \"local_${input:appName}\"; ha apps logs -f \"local_${input:appName}\"",
-      "group": {
-        "kind": "test",
-        "isDefault": false
+      "command": "bash ../../scripts/ha-stack.sh logs local_${input:appName}",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
       },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: venv anlegen",
+      "type": "shell",
+      "command": "python3 -m venv venv && ./venv/bin/pip install -r requirements.txt -r requirements-dev.txt",
+      "options": {
+        "cwd": "${workspaceFolder}/example/backend"
+      },
+      "detail": "Erstellt example/backend/venv mit den gepinnten Abhängigkeiten",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: Server starten (dev)",
+      "type": "shell",
+      "command": "./venv/bin/python -m uvicorn main:app --reload --port 8000",
+      "options": {
+        "cwd": "${workspaceFolder}/example/backend"
+      },
+      "detail": "FastAPI auf http://localhost:8000/docs",
       "presentation": {
         "reveal": "always",
         "panel": "new"
+      },
+      "problemMatcher": {
+        "pattern": {
+          "regexp": ".",
+          "file": 1,
+          "location": 2,
+          "message": 3
+        }
+      }
+    },
+    {
+      "label": "Backend: Lint (ruff)",
+      "type": "shell",
+      "command": "./venv/bin/python -m ruff check .",
+      "options": {
+        "cwd": "${workspaceFolder}/example/backend"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: Format (ruff)",
+      "type": "shell",
+      "command": "./venv/bin/python -m ruff format .",
+      "options": {
+        "cwd": "${workspaceFolder}/example/backend"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Dependencies (npm ci)",
+      "type": "shell",
+      "command": "npm ci",
+      "options": {
+        "cwd": "${workspaceFolder}/example/frontend"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Dev-Server",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/example/frontend"
+      },
+      "detail": "Vite auf http://localhost:3000",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      },
+      "problemMatcher": {
+        "pattern": {
+          "regexp": ".",
+          "file": 1,
+          "location": 2,
+          "message": 3
+        }
+      }
+    },
+    {
+      "label": "Frontend: Lint (biome)",
+      "type": "shell",
+      "command": "npm run lint",
+      "options": {
+        "cwd": "${workspaceFolder}/example/frontend"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Type-Check (tsc)",
+      "type": "shell",
+      "command": "npm run type-check",
+      "options": {
+        "cwd": "${workspaceFolder}/example/frontend"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": {
+        "cwd": "${workspaceFolder}/example/frontend"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
       },
       "problemMatcher": []
     }
@@ -65,7 +184,7 @@
     {
       "id": "appName",
       "type": "pickString",
-      "description": "Name of app (to add your app to this list, please edit .vscode/tasks.json)",
+      "description": "Add-on (Slug ohne 'local_')",
       "options": [
         "example"
       ]

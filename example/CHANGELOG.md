@@ -1,5 +1,16 @@
 <!-- https://developers.home-assistant.io/docs/add-ons/presentation#keeping-a-changelog -->
 
+## 1.3.0
+
+- Move the service definition to S6 overlay v3 (`rootfs/etc/s6-overlay/s6-rc.d/example/`) and drop the legacy `rootfs/etc/services.d/` layout
+- Remove the repository-local DevContainer (`.devcontainer.json`, `.devcontainer-lock.json`, `devcontainer_bootstrap`) — development now happens in the central `ha-development` platform
+- Build the frontend with Node 22 in the Dockerfile
+- Rework the builder workflow: one GHCR package (`ghcr.io/<owner>/addon-example`) with per-architecture tags (`<version>-<arch>`) plus a multi-arch manifest (`<version>`, `latest`), normalized add-on metadata and `cosign: false`
+- Update the CodeQL and lint workflows (`actions/checkout@v7`)
+- Pre-commit hook: install Ruff on demand and use a user-writable Ruff cache directory
+- Add `AGENTS.md`, `.python-version` (Python 3.12), `.vscode/launch.json` and `.vscode/extensions.json`
+- Ruff target version `py312` and documented lint rule selection
+
 ## 1.2.1
 
 - Improve the DevContainer bootstrap and Supervisor patch flow for current Home Assistant/Supervisor builds

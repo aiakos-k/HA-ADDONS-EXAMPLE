@@ -95,13 +95,13 @@ app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="static")
 ```yaml
 ingress: true
 ingress_port: 8000          # Port auf dem uvicorn lauscht
-ingress_entry_point: /       # Root-Pfad, nicht /dashboard
+ingress_entry: /               # Root-Pfad, nicht /dashboard
 panel_icon: mdi:application
 panel_title: Example Dashboard
 ```
 
 - `ingress_port` muss mit dem uvicorn-Port übereinstimmen (8000)
-- `ingress_entry_point: /` — der Supervisor lädt diese URL beim Öffnen des Panels
+- `ingress_entry: /` — der Supervisor lädt diese URL beim Öffnen des Panels
 - `init: false` — wir verwenden s6-overlay für den Prozess-Start
 
 ---
@@ -112,7 +112,7 @@ panel_title: Example Dashboard
 # Stage 1: Frontend bauen
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
 
-FROM node:20-alpine AS frontend-build
+FROM node:22-alpine AS frontend-build
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci --omit=dev
@@ -133,42 +133,51 @@ COPY --from=frontend-build /app/frontend/dist /app/frontend/dist
 
 ---
 
-## 6. Service-Start (`rootfs/etc/services.d/example/run`)
+## 6. Service-Start (`rootfs/etc/s6-overlay/s6-rc.d/example/run`)
 
 ```bash
-#!/usr/bin/with-contenv bashio
+#!/command/with-contenv bashio
 cd /app/backend
 exec python3 main.py
 ```
 
+- Das Add-on läuft unter **s6-overlay v3** (`/etc/s6-overlay/s6-rc.d/<service>/`), nicht
+  mehr unter dem Legacy-Layout `/etc/services.d/`
+- `type` (Datei mit Inhalt `longrun`) definiert den Service-Typ,
+  `user-bundles.d/user/contents.d/example` aktiviert den Service im User-Bundle
 - `bashio` stellt Umgebungsvariablen bereit (`SUPERVISOR_TOKEN`, etc.)
 - `exec` ersetzt den Shell-Prozess → s6-overlay kann den Prozess überwachen
+- `finish` beendet bei einem Fehler den Container und schreibt den Exit-Code
 
 ---
 
-## 7. DevContainer (`devcontainer:5-apps`)
+## 7. Entwicklungsumgebung (zentrale Plattform `ha-development`)
 
-Das offizielle `ghcr.io/home-assistant/devcontainer:5-apps` Image ist systemd-basiert
-und bringt alle nötigen Komponenten mit. Es sind **keine manuellen Patches** mehr nötig.
+Dieses Repository hat **kein eigenes DevContainer** mehr. Supervisor, Home Assistant
+Core, Toolchain und DevContainer liegen zentral in `ha-development`; die Add-on-Repos
+werden unter `projects/<repo>` ausgecheckt und im Multi-Root-Workspace geöffnet.
 
 > Referenz: [home-assistant/apps-example](https://github.com/home-assistant/apps-example)
-> — regelmäßig abgleichen, insbesondere `.devcontainer.json` und `.vscode/tasks.json`.
+> — regelmäßig abgleichen, insbesondere `.vscode/tasks.json`.
 
-**Wichtige Einstellungen in `.devcontainer.json`:**
+**Zentrale Werkzeuge:**
 
-```json
-{
-  "image": "ghcr.io/home-assistant/devcontainer:5-apps",
-  "overrideCommand": false,
-  "containerEnv": {
-    "SUPERVISOR_CHANNEL": "beta"
-  }
-}
+- Python **3.12** (identisch zum Add-on-Image) via `uv`
+- Node **22** für den Frontend-Build
+- Ruff (Backend) und Biome (Frontend)
+- Home Assistant Supervisor + Core für den lokalen Add-on-Test
+
+**Patches:** Die Systemprüfungen des Supervisors (systemd, os-agent, Journal,
+Docker-Logging) sind auf einem normalen Linux-Host nicht erfüllbar. Die zentrale
+Plattform patcht den Supervisor deshalb automatisch:
+
+```bash
+cd ~/ha-development
+bash scripts/ha-stack.sh patch    # Patches anwenden, Supervisor neu starten
 ```
 
-- `overrideCommand: false` — erforderlich damit systemd im Container hochfährt
-- `SUPERVISOR_CHANNEL: beta` — stellt sicher, dass aktuelle Supervisor-Versionen genutzt werden
-- HA ist nach dem Start unter **http://localhost:7123** erreichbar
+**Wichtig:** Kein `.devcontainer.json` in diesem Repo — VS Code würde sonst einen
+zweiten Container starten und mit dem zentralen Container um Ports kollidieren.
 
 ---
 
@@ -196,9 +205,11 @@ curl -X POST \
 | `main.py` | `app.mount("/", StaticFiles(...))` | Frontend am Root servieren |
 | `main.py` | Static mount **nach** API-Routen | Sonst fängt Catch-All die API ab |
 | `config.yaml` | `ingress_port: 8000` | Muss zum uvicorn-Port passen |
-| `config.yaml` | `ingress_entry_point: /` | Supervisor lädt Root-URL |
+| `config.yaml` | `ingress_entry: /` | Supervisor lädt Root-URL |
+| `config.yaml` | kein `image:`-Feld | Supervisor baut lokal aus dem Dockerfile; CI nutzt `IMAGE_PATTERN` |
 | `Dockerfile` | `ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23` | Default Base Image ohne build.yaml |
 | `Dockerfile` | Multi-Stage: `npm run build` | Frontend wird mit `base: './'` gebaut |
+| `rootfs/etc/s6-overlay/s6-rc.d/example/` | s6-overlay v3 Service | Kein Legacy `/etc/services.d` |
 
 ---
 
@@ -236,6 +247,8 @@ ruff format .        # Formatieren
 - Erkennt geänderte `.ts/.tsx/.js/.jsx`-Dateien unter `example/frontend/src/` → führt Biome aus
 - Erkennt geänderte `.py`-Dateien → führt Ruff check + format aus
 - Staged Dateien werden nach dem Fix automatisch neu hinzugefügt
+- Ist Ruff nicht installiert, wird es aus `example/backend/requirements-dev.txt` nachinstalliert
+- Ruff nutzt ein benutzerschreibbares Cache-Verzeichnis (`$HOME/.cache/ruff`)
 
 **Wichtig beim Umbenennen des Add-ons:** Die Grep-Patterns im Hook an den neuen Verzeichnisnamen anpassen.
 
@@ -243,12 +256,19 @@ ruff format .        # Formatieren
 
 `.github/workflows/codeql.yml` analysiert Python und JavaScript/TypeScript:
 - Bei jedem Push/PR auf `main`
-- Wöchentlich (montags 03:00 UTC)
+- Wöchentlich (montags 06:00 UTC)
 - Ergebnisse unter **Security → Code scanning alerts** im Repository
+
+### 10.5 CI-Build (GitHub Actions)
+
+`.github/workflows/builder.yaml` baut und veröffentlicht das Add-on-Image:
+- Alle Architekturen landen in **einem** GHCR-Paket (`ghcr.io/<owner>/addon-example`)
+- Pro Architektur: Tag `<version>-<arch>`, danach ein Multi-Arch-Manifest `<version>` + `latest`
+- `cosign: false` — ohne Cosign-Signatur würde die Cache-Verifikation bei jedem Lauf fehlschlagen
 
 ---
 
-## 11. Häufige Fehler (Ingress & DevContainer)
+## 11. Häufige Fehler (Ingress & Betrieb)
 
 **404 Not Found im Dashboard:**
 → Prüfe `base: './'` in `vite.config.ts` und rebuild das Frontend
