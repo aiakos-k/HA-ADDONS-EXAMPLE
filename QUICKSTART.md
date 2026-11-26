@@ -24,7 +24,10 @@ cd ~/ha-development
 # 2. Add-on-Repository klonen (landet automatisch unter projects/)
 bash scripts/bootstrap.sh --clone
 
-# 3. In VS Code öffnen
+# 3. Root-Abhängigkeiten installieren (aktiviert Husky pre-commit)
+cd projects/ha-addons-example && npm install
+
+# 4. In VS Code öffnen
 code ~/ha-development
 ```
 

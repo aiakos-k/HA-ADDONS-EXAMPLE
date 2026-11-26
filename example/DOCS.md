@@ -29,9 +29,9 @@
 git clone <repository-url>
 cd ha-addons-example
 
-# In Home Assistant DevContainer
-ha addons rebuild --force local_example
-ha addons start local_example
+# In der zentralen Plattform (~/ha-development)
+bash scripts/ha-stack.sh apps rebuild local_example
+bash scripts/ha-stack.sh apps start   local_example
 ```
 
 ## Konfiguration
@@ -234,10 +234,11 @@ Das Add-on sendet automatisch Updates wenn sich Entities ändern:
 ### Setup Development Environment
 
 ```bash
-# Mit VS Code DevContainer
-1. Öffne Workspace in VS Code
-2. Remote Containers Extension installieren
-3. "Dev Container: Reopen in Container" ausführen
+# Zentrale Plattform ha-development
+1. git clone <url> ~/ha-development && cd ~/ha-development
+2. bash scripts/bootstrap.sh --clone     # klont die Add-on-Repositories
+3. code ~/ha-development                  # öffnet den zentralen DevContainer
+4. bash scripts/ha-stack.sh up            # Supervisor + Core starten
 ```
 
 ### Backend Entwicklung
@@ -320,7 +321,7 @@ npm test
    curl -i ws://supervisor/core/websocket
    ```
 
-3. **In Docker? (nicht im DevContainer)**
+3. **Im Add-on-Container?**
    - Use `supervisor` hostname
    - NOT localhost!
 

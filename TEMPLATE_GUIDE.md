@@ -167,6 +167,13 @@ werden unter `projects/<repo>` ausgecheckt und im Multi-Root-Workspace geöffnet
 - Ruff (Backend) und Biome (Frontend)
 - Home Assistant Supervisor + Core für den lokalen Add-on-Test
 
+| Thema | Ort |
+|---|---|
+| DevContainer (Toolchain, KI-Agenten) | `ha-development/.devcontainer/` |
+| Supervisor + Core | `ha-development/scripts/ha-stack.sh` |
+| Supervisor-Patches (Dev-Host) | `ha-development/scripts/ha-stack.sh` → `apply_supervisor_patches()` |
+| Lint / Tests | `ha-development/scripts/lint-addons.sh`, `test-addons.sh` |
+
 **Patches:** Die Systemprüfungen des Supervisors (systemd, os-agent, Journal,
 Docker-Logging) sind auf einem normalen Linux-Host nicht erfüllbar. Die zentrale
 Plattform patcht den Supervisor deshalb automatisch:

@@ -22,7 +22,11 @@ Dieses Repository zeigt die moderne, empfohlene Architektur für HA-Add-ons:
 Dieses Repository basiert auf dem offiziellen Home Assistant Apps-Template:
 **https://github.com/home-assistant/apps-example**
 
-Bei Updates regelmäßig abgleichen — insbesondere `.vscode/tasks.json` und `example/Dockerfile`.
+Bei Updates regelmäßig abgleichen — insbesondere `example/Dockerfile`, `example/config.yaml` und die CI-Workflows.
+
+> **Hinweis:** Das frühere eigene DevContainer (`.devcontainer.json`,
+> `devcontainer_bootstrap`) wurde entfernt. Die Entwicklung läuft jetzt in der
+> zentralen Plattform `ha-development` (siehe [QUICKSTART.md](./QUICKSTART.md)).
 
 ## 🏗️ Add-ons in diesem Repository
 
@@ -286,6 +290,8 @@ docker run --network="host" test_addon
 ### Im Home Assistant (zentrale Plattform)
 
 ```bash
+cd ~/ha-development
+
 # Rebuild & Start Add-on
 bash scripts/ha-stack.sh apps rebuild local_example
 bash scripts/ha-stack.sh apps start   local_example

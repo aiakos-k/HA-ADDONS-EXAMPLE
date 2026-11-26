@@ -5,6 +5,7 @@
 - Move the service definition to S6 overlay v3 (`rootfs/etc/s6-overlay/s6-rc.d/example/`) and drop the legacy `rootfs/etc/services.d/` layout
 - Remove the repository-local DevContainer (`.devcontainer.json`, `.devcontainer-lock.json`, `devcontainer_bootstrap`) — development now happens in the central `ha-development` platform
 - Build the frontend with Node 22 in the Dockerfile
+- Define the base image via `ARG BUILD_FROM` in the Dockerfile (no `build.yaml`) and add the `io.hass.*` image labels
 - Rework the builder workflow: one GHCR package (`ghcr.io/<owner>/addon-example`) with per-architecture tags (`<version>-<arch>`) plus a multi-arch manifest (`<version>`, `latest`), normalized add-on metadata and `cosign: false`
 - Update the CodeQL and lint workflows (`actions/checkout@v7`)
 - Pre-commit hook: install Ruff on demand and use a user-writable Ruff cache directory
