@@ -1,4 +1,4 @@
-fastapi==0.136.3
+fastapi==0.165.0
 uvicorn[standard]==0.48.0
 python-dotenv==1.2.2
 aiohttp==3.13.5
