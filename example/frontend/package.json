@@ -13,7 +13,7 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@ant-design/icons": "^6.2.5",
+    "@ant-design/icons": "^6.3.4",
     "antd": "^6.4.3",
     "axios": "^1.17.0",
     "react": "^19.2.7",
